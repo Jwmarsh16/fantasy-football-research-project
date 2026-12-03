@@ -4,8 +4,9 @@ import ProfilePicUpdater from '../user/ProfilePicUpdater';
 import UserAvatar from '../user/UserAvatar';
 
 function UserInfoCard({ avatarUrl, forceUpdate, userDetails, currentUser, parsedUserId, dispatch, fetchUsers, setUserDetails }) {
-  const { username, email } = userDetails;
-  const emailText = String(email ?? '');
+  const { username } = userDetails;
+  const ownsProfile = currentUser && parsedUserId === currentUser.id;
+  const emailText = ownsProfile ? String(currentUser.email ?? '') : '';
   const domainStart = emailText.lastIndexOf('@');
 
   return (
@@ -21,7 +22,7 @@ function UserInfoCard({ avatarUrl, forceUpdate, userDetails, currentUser, parsed
           </p>
         )}
       </div>
-      {currentUser && parsedUserId === currentUser.id && (
+      {ownsProfile && (
         <ProfilePicUpdater
           userId={parsedUserId}
           onUpdate={(data) => {

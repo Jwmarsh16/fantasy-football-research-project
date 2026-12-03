@@ -176,6 +176,7 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
     has: page.getByRole('link', { name: 'Patrick Mahomes', exact: true }),
   });
   await expect(boardPlayers).toHaveText(['Patrick Mahomes', 'Christian McCaffrey']);
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
   const boardUrl = page.url();
 
   const editRank = rankingsBoard.getByRole('button', { name: 'Edit rank for Patrick Mahomes', exact: true });
@@ -240,6 +241,7 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await page.getByRole('button', { name: 'Show Your Top 5', exact: true }).click();
   const personalRankings = page.getByRole('region', { name: 'Your Top 5' });
   await expect(personalRankings.getByRole('link', { name: 'Patrick Mahomes' })).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
 
   const nav = await openPrimaryNavigation(page);
   await nav.getByRole('link', { name: 'My Rankings', exact: true }).click();
@@ -281,6 +283,8 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await logout.click();
   await expect(logout).toBeHidden();
   await page.goto(boardUrl);
+  await expect(page.getByText(account, { exact: true })).toBeVisible();
+  await expect(page.getByText(email, { exact: true })).toHaveCount(0);
   await expect(rankingsBoard).toHaveCount(0);
   await page.goto('/players/1');
   await expect(page.getByText('Sample data', { exact: true })).toBeVisible();

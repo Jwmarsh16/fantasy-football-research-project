@@ -89,7 +89,7 @@ function Home() {
         <UserCard
           avatarUrl={loggedInUser.profilePic?.trim()}
           username={loggedInUser?.username}
-          email={loggedInUser?.email}
+          email={user.email}
         />
       ) : null}
 
