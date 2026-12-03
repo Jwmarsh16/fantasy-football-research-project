@@ -12,7 +12,14 @@ async function openPrimaryNavigation(page) {
 
 test('guests can combine catalog filters and compare two players after refresh', async ({ page }) => {
   await page.route('https://**', route => route.abort());
-  await page.goto('/players');
+  await page.goto('/');
+
+  const featuredComparison = page.getByRole('link', { name: 'Compare Mahomes vs. Allen', exact: true });
+  const comparison = page.getByRole('table', { name: 'Player comparison' });
+  await expect(featuredComparison).toBeInViewport({ ratio: 1 });
+  await featuredComparison.click();
+  await expect(comparison.getByRole('link')).toHaveText(['Patrick Mahomes', 'Josh Allen']);
+  await page.getByRole('link', { name: 'Back to players', exact: true }).click();
 
   const comparePlayers = page.getByRole('link', { name: 'Compare Players', exact: true });
   await expect(comparePlayers).toHaveAttribute('href', '/players/compare');
@@ -60,7 +67,6 @@ test('guests can combine catalog filters and compare two players after refresh',
   await expect(secondPlayer.getByRole('option', { name: 'Stefon Diggs', exact: true })).toHaveCount(0);
   await secondPlayer.selectOption({ label: 'Josh Allen' });
 
-  const comparison = page.getByRole('table', { name: 'Player comparison' });
   await expect(comparison.getByText('Patrick Mahomes', { exact: true })).toBeVisible();
   await expect(comparison.getByText('Josh Allen', { exact: true })).toBeVisible();
   const mahomesHeader = comparison.getByRole('columnheader', { name: 'Patrick Mahomes, Kansas City Chiefs', exact: true });
