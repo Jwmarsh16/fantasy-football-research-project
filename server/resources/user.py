@@ -12,13 +12,17 @@ from config import db, s3, S3_BUCKET_NAME
 from utils.s3 import allowed_file, delete_from_s3, generate_presigned_url
 from utils.helpers import to_dict
 
+
+PUBLIC_USER_FIELDS = ('id', 'username', 'profilePic', 'isFake')
+
+
 class UserResource(Resource):
     def get(self, id=None):
         if id:
             user = User.query.get(id)
             if not user:
                 return {"error": "User not found"}, 404
-            user_data = to_dict(user, ['id', 'username', 'email', 'profilePic', 'isFake'])
+            user_data = to_dict(user, PUBLIC_USER_FIELDS)
             if user.profilePic:
                 user_data['profilePic'] = "avatar" if user.isFake and user.profilePic == "avatar" else generate_presigned_url(user.profilePic)
             user_data['reviews'] = [to_dict(r, ['id', 'content', 'player_id']) for r in user.reviews]
@@ -28,7 +32,7 @@ class UserResource(Resource):
         users = User.query.all()
         return [
             {
-                **to_dict(u, ['id', 'username', 'email', 'profilePic', 'isFake']),
+                **to_dict(u, PUBLIC_USER_FIELDS),
                 'profilePic': "avatar" if u.isFake and u.profilePic == "avatar" else generate_presigned_url(u.profilePic) if u.profilePic else None
             } for u in users
         ], 200

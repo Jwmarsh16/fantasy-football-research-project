@@ -206,6 +206,24 @@ class DemoApiTests(unittest.TestCase):
         self.assertEqual(other.delete(record, headers=other_headers).status_code, 403)
         self.assertEqual(owner.delete(record, headers=owner_headers).status_code, 204)
 
+    def test_public_user_responses_keep_account_emails_private(self):
+        owner, _ = self.sign_in()
+        other, _ = self.sign_in("second")
+        profile_path = f"/api/users/{self.first_user_id}"
+
+        for viewer, client in (("guest", self.client), ("other user", other), ("owner", owner)):
+            with self.subTest(viewer=viewer):
+                directory = client.get("/api/users")
+                self.assertEqual(directory.status_code, 200)
+                self.assertCountEqual([user["username"] for user in directory.json], ["first", "second"])
+                for user in directory.json:
+                    self.assertNotIn("email", user)
+
+                profile = client.get(profile_path)
+                self.assertEqual(profile.status_code, 200)
+                self.assertEqual(profile.json["username"], "first")
+                self.assertNotIn("email", profile.json)
+
     def test_player_catalog_is_public_and_read_only(self):
         player = f"/api/players/{self.player_id}"
         self.assertEqual(self.client.get("/api/players").status_code, 200)
@@ -224,6 +242,7 @@ class DemoApiTests(unittest.TestCase):
         restored = signed_in.get("/api/auth/session")
         self.assertEqual(restored.status_code, 200)
         self.assertEqual(restored.json["user"]["id"], self.first_user_id)
+        self.assertEqual(restored.json["user"]["email"], "first@example.test")
         self.assertNotIn("password", restored.json["user"])
         self.assertTrue(restored.cache_control.no_store)
 
