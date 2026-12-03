@@ -13,7 +13,7 @@ function MyRankings() {
   const { players, status: playersStatus } = useSelector(state => state.player);
   const { rankings, status: rankingsStatus } = useSelector(state => state.ranking);
   const [editingPlayerId, setEditingPlayerId] = useState(null);
-  const [saveMessage, setSaveMessage] = useState('');
+  const [lastSave, setLastSave] = useState(null);
   const editButton = useRef(null);
   const editorId = useId();
 
@@ -34,7 +34,10 @@ function MyRankings() {
           setStatus(undefined);
           try {
             const savedRank = await dispatch(addRanking({ player_id: player.id, rank })).unwrap();
-            setSaveMessage(`Your rank for ${player.name} is now ${savedRank.rank}.`);
+            setLastSave({
+              playerId: player.id,
+              message: `Your rank for ${player.name} is now ${savedRank.rank}.`,
+            });
             setEditingPlayerId(null);
           } catch {
             setStatus('Could not save your ranking. Please try again.');
@@ -101,55 +104,69 @@ function MyRankings() {
     content = rankedPlayers.length ? (
       <>
         <p className="rankings-note">Community averages include sample rankings.</p>
-        <p className="rankings-save-message" role="status">{saveMessage}</p>
-        <table className="rankings-table">
-          <thead>
-            <tr>
-              <th scope="col">Player</th>
-              <th scope="col">Your rank</th>
-              <th scope="col">Community average</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rankedPlayers.map(player => {
-              const isEditing = player.id === editingPlayerId;
-              return (
-                <Fragment key={player.id}>
-                  <tr>
-                    <th scope="row">
-                      <Link to={`/players/${player.id}`}>{player.name}</Link>
-                      <span className="rankings-player-info">{player.position} · {player.team}</span>
-                      <button
-                        type="button"
-                        className="ffrh-button ffrh-button--secondary rankings-edit-button"
-                        aria-label={`Edit rank for ${player.name}`}
-                        aria-expanded={isEditing}
-                        aria-controls={isEditing ? editorId : undefined}
-                        disabled={editingPlayerId !== null}
-                        onClick={event => {
-                          editButton.current = event.currentTarget;
-                          setSaveMessage('');
-                          setEditingPlayerId(player.id);
-                        }}
-                      >
-                        Edit rank
-                      </button>
-                    </th>
-                    <td>{player.personal_rank}</td>
-                    <td>{player.average_rank?.toFixed(2) ?? '—'}</td>
-                  </tr>
-                  {isEditing && (
-                    <tr>
-                      <td colSpan={3} className="rankings-editor-cell">
-                        {renderRankEditor(player)}
+        <p className="rankings-save-message" role="status">{lastSave?.message}</p>
+        <div className="rankings-table-container">
+          {/* Keep table semantics when CSS lays out the rows as cards. */}
+          <table className="rankings-table" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Player</th>
+                <th scope="col" role="columnheader" className="rankings-rank">Your rank</th>
+                <th scope="col" role="columnheader" className="rankings-average">Community average</th>
+                <th scope="col" role="columnheader" className="rankings-action">Actions</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {rankedPlayers.map(player => {
+                const isEditing = player.id === editingPlayerId;
+                const wasSaved = player.id === lastSave?.playerId;
+                return (
+                  <Fragment key={player.id}>
+                    <tr role="row" className={wasSaved ? 'rankings-player-row rankings-player-row--saved' : 'rankings-player-row'}>
+                      <th scope="row" role="rowheader" className="rankings-player">
+                        <Link to={`/players/${player.id}`}>{player.name}</Link>
+                        <span className="rankings-player-info">{player.position} · {player.team}</span>
+                        {wasSaved && <span className="rankings-saved-note" aria-hidden="true">Rank saved</span>}
+                      </th>
+                      <td role="cell" className="rankings-rank">
+                        <span className="rankings-mobile-label" aria-hidden="true">Your rank</span>
+                        <span className="rankings-rank-value">{player.personal_rank}</span>
+                      </td>
+                      <td role="cell" className="rankings-average">
+                        <span className="rankings-mobile-label" aria-hidden="true">Community avg</span>
+                        {player.average_rank?.toFixed(2) ?? '—'}
+                      </td>
+                      <td role="cell" className="rankings-action">
+                        <button
+                          type="button"
+                          className="ffrh-button ffrh-button--secondary rankings-edit-button"
+                          aria-label={`Edit rank for ${player.name}`}
+                          aria-expanded={isEditing}
+                          aria-controls={isEditing ? editorId : undefined}
+                          disabled={editingPlayerId !== null}
+                          onClick={event => {
+                            editButton.current = event.currentTarget;
+                            setLastSave(null);
+                            setEditingPlayerId(player.id);
+                          }}
+                        >
+                          Edit rank
+                        </button>
                       </td>
                     </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
+                    {isEditing && (
+                      <tr role="row" className="rankings-editor-row">
+                        <td role="cell" colSpan={4} className="rankings-editor-cell">
+                          {renderRankEditor(player)}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </>
     ) : (
       <p>You haven’t ranked any players yet. <Link to="/players">Browse Players</Link> to save a rank.</p>

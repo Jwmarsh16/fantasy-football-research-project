@@ -80,6 +80,14 @@
   margin-top: var(--space-3);
 }
 
+.rankings-section {
+  container: rankings / inline-size;
+}
+
+.rankings-section > .rankings-note {
+  margin: 0;
+}
+
 .profile-reviews-list {
   display: grid;
   gap: var(--space-2);
@@ -110,26 +118,41 @@
   font-weight: 400;
 }
 
+.rankings-table-container {
+  margin-top: var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+}
+
 .rankings-table {
   width: 100%;
-  margin-top: var(--space-2);
-  table-layout: fixed;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 
 .rankings-table th,
 .rankings-table td {
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--color-bg);
+  padding: var(--space-2) var(--space-3);
   overflow-wrap: anywhere;
-  text-align: right;
-  vertical-align: top;
+  text-align: left;
+  vertical-align: middle;
 }
 
-.rankings-table th:first-child {
-  width: 46%;
-  text-align: left;
+.rankings-table thead th {
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-size: var(--fs-small);
+}
+
+.rankings-table tbody tr + tr {
+  border-top: 1px solid var(--color-border);
+}
+
+.rankings-table .rankings-rank,
+.rankings-table .rankings-average,
+.rankings-table .rankings-action {
+  text-align: right;
 }
 
 .rankings-table a {
@@ -137,10 +160,51 @@
   text-underline-offset: 3px;
 }
 
-.rankings-edit-button {
-  margin-top: var(--space-1);
-  padding-inline: var(--space-2);
+.rankings-rank-value {
+  display: inline-grid;
+  min-width: 2.5rem;
+  padding: var(--space-1) var(--space-2);
+  place-items: center;
+  border-radius: var(--radius-base);
+  background: var(--color-bg);
+  color: var(--color-primary);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.rankings-table tbody .rankings-average {
+  color: var(--color-muted);
   font-size: var(--fs-small);
+}
+
+.rankings-table .rankings-edit-button {
+  padding-inline: 12px;
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+
+.rankings-mobile-label {
+  display: none;
+}
+
+.rankings-player-row--saved {
+  background: var(--color-bg);
+}
+
+.rankings-player-row--saved .rankings-player {
+  box-shadow: inset 3px 0 var(--color-secondary);
+}
+
+.rankings-player-row--saved .rankings-rank-value {
+  background: var(--color-surface);
+}
+
+.rankings-saved-note {
+  display: block;
+  color: var(--color-primary);
+  font-size: var(--fs-small);
+  font-weight: 700;
 }
 
 .rankings-table .rankings-editor-cell {
@@ -170,14 +234,113 @@
   max-width: 100%;
 }
 
-.rankings-editor p,
-.rankings-save-message:empty {
+.rankings-editor p {
   margin: 0;
+}
+
+.rankings-section .rankings-save-message {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .rankings-edit-error {
   color: var(--color-danger);
   font-size: var(--fs-small);
+}
+
+@container rankings (max-width: 30rem) {
+  .rankings-table-container {
+    overflow: visible;
+    border: 0;
+  }
+
+  .rankings-table {
+    display: block;
+  }
+
+  .rankings-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .rankings-table tbody {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .rankings-table .rankings-player-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas: 'player rank' 'average action';
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-base);
+  }
+
+  .rankings-table .rankings-player-row > * {
+    min-width: 0;
+    padding: 0;
+  }
+
+  .rankings-table .rankings-player-row--saved {
+    border-color: var(--color-secondary);
+  }
+
+  .rankings-player-row--saved .rankings-player {
+    box-shadow: none;
+  }
+
+  .rankings-player {
+    grid-area: player;
+  }
+
+  .rankings-rank {
+    grid-area: rank;
+  }
+
+  .rankings-table tbody .rankings-average {
+    grid-area: average;
+    text-align: left;
+  }
+
+  .rankings-action {
+    grid-area: action;
+  }
+
+  .rankings-mobile-label {
+    display: block;
+    color: var(--color-muted);
+    font-size: var(--fs-small);
+  }
+
+  .rankings-table .rankings-editor-row {
+    display: block;
+    border: 0;
+  }
+
+  .rankings-table .rankings-editor-cell {
+    display: block;
+    border-radius: var(--radius-base);
+  }
+
+  .rankings-editor-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rankings-editor-controls .ffrh-field {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 768px) {
@@ -205,23 +368,5 @@
   .myteam-section,
   .rankings-section {
     padding: var(--space-3);
-  }
-
-  .rankings-table th,
-  .rankings-table td {
-    padding: var(--space-1) 6px;
-  }
-
-  .rankings-table thead th {
-    font-size: var(--fs-small);
-    line-height: 1.35;
-  }
-
-  .rankings-table thead th:first-child {
-    width: 43%;
-  }
-
-  .rankings-table thead th:nth-child(2) {
-    width: 18%;
   }
 }

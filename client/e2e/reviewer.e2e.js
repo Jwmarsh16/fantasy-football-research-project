@@ -211,6 +211,7 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await expect(editRank).toBeFocused();
   await expect(page).toHaveURL(boardUrl);
   await expect(boardPlayers).toHaveText(['Christian McCaffrey', 'Patrick Mahomes']);
+  await expect(mahomesRow.getByText('Rank saved', { exact: true })).toBeInViewport();
 
   expect((await page.reload()).status()).toBe(200);
   await expect(boardPlayers).toHaveText(['Christian McCaffrey', 'Patrick Mahomes']);
