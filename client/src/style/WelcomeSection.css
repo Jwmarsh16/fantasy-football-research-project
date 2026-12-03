@@ -30,8 +30,8 @@
 }
 
 .welcome-actions {
-  display: grid;
-  justify-items: start;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
@@ -44,11 +44,19 @@
   gap: var(--space-2);
 }
 
+.welcome-actions .ffrh-button--secondary {
+  --button-background: transparent;
+  --button-foreground: var(--color-surface);
+  --button-border: var(--color-border);
+  --button-hover: var(--color-primary);
+}
+
 .welcome-actions a:focus-visible {
   outline-color: var(--color-surface);
 }
 
 .home-guest-note {
+  width: 100%;
   margin: 0;
   color: var(--color-border);
   font-size: var(--fs-small);
@@ -94,10 +102,7 @@
   }
 
   .welcome-actions {
+    flex-direction: column;
     margin-top: var(--space-3);
-  }
-
-  .welcome-actions .ffrh-button {
-    justify-self: stretch;
   }
 }
