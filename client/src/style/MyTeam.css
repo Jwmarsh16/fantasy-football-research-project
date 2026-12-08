@@ -22,6 +22,11 @@
   color: var(--color-danger);
 }
 
+.myteam-removal-status:empty {
+  position: absolute;
+  padding: 0;
+}
+
 .myteam-table {
   width: 100%;
   table-layout: fixed;
@@ -46,14 +51,33 @@
   width: 4rem;
 }
 
-.myteam-table thead th:last-child {
+.myteam-table thead :is(.myteam-rank, .myteam-actions) {
   width: 6rem;
 }
 
-.myteam-table :is(th, td):last-child {
+.myteam-table :is(.myteam-rank, .myteam-actions) {
   text-align: right;
+}
+
+.myteam-table td.myteam-rank {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.myteam-table td:first-child {
+  overflow-wrap: anywhere;
+}
+
+.myteam-table .myteam-remove {
+  width: 100%;
+  padding-inline: var(--space-1);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+
+.myteam-remove[aria-disabled="true"] {
+  opacity: 0.65;
+  cursor: default;
 }
 
 .myteam-player-name,
@@ -87,7 +111,19 @@
     width: 3rem;
   }
 
-  .myteam-table thead th:last-child {
+  .myteam-table thead .myteam-rank {
     width: 4.75rem;
+  }
+
+  .myteam-table--editable thead th:first-child {
+    width: 2.25rem;
+  }
+
+  .myteam-table--editable thead .myteam-rank {
+    width: 3.25rem;
+  }
+
+  .myteam-table thead .myteam-actions {
+    width: 5.5rem;
   }
 }
