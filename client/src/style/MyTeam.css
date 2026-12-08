@@ -1,15 +1,32 @@
 .myteam-container {
   container: myteam / inline-size;
   display: grid;
-  gap: var(--space-4);
+  gap: 12px;
   margin-top: var(--space-3);
 }
 
+.myteam-group {
+  overflow: clip;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+}
+
 .myteam-section-title {
-  margin-bottom: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) 12px;
+  border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
   color: var(--color-primary);
-  font-size: var(--fs-h4);
+  font-size: 1rem;
+  font-weight: 700;
   line-height: 1.25;
+}
+
+.myteam-section-title span {
+  margin-inline-start: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+  font-weight: 500;
 }
 
 .myteam-message {
@@ -28,6 +45,13 @@
   padding: 0;
 }
 
+.myteam-empty {
+  margin: 0;
+  padding: var(--space-3) 12px;
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+}
+
 .myteam-table {
   width: 100%;
   table-layout: fixed;
@@ -36,49 +60,85 @@
 
 .myteam-table th,
 .myteam-table td {
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-1);
   text-align: left;
   vertical-align: middle;
 }
 
 .myteam-table thead th {
+  padding-block: 6px;
+  border-bottom: 1px solid var(--color-border);
   color: var(--color-muted);
-  font-size: var(--fs-small);
-  font-weight: 600;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.myteam-table thead th:first-child {
-  width: 4rem;
+.myteam-table tbody tr + tr {
+  border-top: 1px solid var(--color-border);
 }
 
-.myteam-table thead :is(.myteam-rank, .myteam-actions) {
-  width: 6rem;
+.myteam-table tbody tr:nth-child(even) {
+  background: var(--color-bg);
 }
 
-.myteam-table :is(.myteam-rank, .myteam-actions) {
-  text-align: right;
+.myteam-table .myteam-slot {
+  width: 2.75rem;
+  text-align: center;
 }
 
-.myteam-table td.myteam-rank {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.myteam-table td:first-child {
+.myteam-slot-label {
+  display: inline-block;
+  max-width: 100%;
+  padding: 3px 4px;
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  color: var(--color-primary);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.15;
   overflow-wrap: anywhere;
+}
+
+.myteam-table .myteam-actions {
+  width: 6.75rem;
+  text-align: center;
 }
 
 .myteam-action-buttons {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
   gap: var(--space-1);
 }
 
 .myteam-action-buttons .ffrh-button {
-  width: 100%;
-  padding-inline: var(--space-1);
-  font-size: var(--fs-small);
-  overflow-wrap: anywhere;
+  min-width: 0;
+  padding: 0 3px;
+  border-radius: var(--radius-small);
+  font-size: 0.75rem;
+}
+
+.myteam-action-buttons .ffrh-button:focus-visible {
+  outline-offset: 1px;
+}
+
+.myteam-action-buttons .myteam-move {
+  --button-background: color-mix(in srgb, var(--color-secondary) 10%, var(--color-surface));
+  --button-foreground: var(--color-primary);
+  --button-border: color-mix(in srgb, var(--color-secondary) 32%, var(--color-surface));
+  --button-hover: color-mix(in srgb, var(--color-secondary) 18%, var(--color-surface));
+}
+
+.myteam-action-buttons .myteam-remove {
+  --button-background: transparent;
+  --button-border: transparent;
+  --button-foreground: var(--color-muted);
+  --button-hover: color-mix(in srgb, var(--color-danger) 8%, var(--color-surface));
+}
+
+.myteam-action-buttons .myteam-remove:hover {
+  --button-foreground: var(--color-danger);
 }
 
 .myteam-action-buttons .ffrh-button[aria-disabled="true"] {
@@ -86,60 +146,121 @@
   cursor: default;
 }
 
-.myteam-player-name,
-.myteam-player-meta {
-  display: block;
+.myteam-remove-symbol {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.myteam-remove-label {
+  display: none;
+}
+
+.myteam-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.myteam-player-photo {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 30px;
+  height: 34px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-small);
+  background: var(--color-bg);
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.myteam-player-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--color-bg);
+  object-fit: cover;
+  object-position: center top;
+}
+
+.myteam-player-details {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-@container myteam (min-width: 34rem) {
-  .myteam-table thead .myteam-actions {
-    width: 11rem;
+.myteam-player-name {
+  display: block;
+  color: var(--color-primary);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+
+.myteam-player-name:hover {
+  text-decoration: underline;
+}
+
+.myteam-player-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+  margin-top: 2px;
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.myteam-average-rank {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@container myteam (min-width: 29rem) {
+  .myteam-table th,
+  .myteam-table td {
+    padding-inline: 12px;
+  }
+
+  .myteam-table .myteam-slot {
+    width: 4rem;
+  }
+
+  .myteam-table .myteam-actions {
+    width: 10.5rem;
   }
 
   .myteam-action-buttons {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
 
-.myteam-player-name {
-  color: var(--color-primary);
-  font-weight: 600;
-}
-
-.myteam-player-meta {
-  color: var(--color-muted);
-  font-size: var(--fs-small);
-  font-weight: 400;
-}
-
-@media (max-width: 480px) {
-  .myteam-container {
-    gap: var(--space-3);
+  .myteam-remove-symbol {
+    display: none;
   }
 
-  .myteam-table th,
-  .myteam-table td {
-    padding-inline: 6px;
+  .myteam-remove-label {
+    display: inline;
   }
 
-  .myteam-table thead th:first-child {
-    width: 3rem;
+  .myteam-player {
+    gap: 10px;
   }
 
-  .myteam-table thead .myteam-rank {
-    width: 4.75rem;
+  .myteam-player-photo {
+    width: 38px;
+    height: 40px;
   }
 
-  .myteam-table--editable thead th:first-child {
-    width: 2.25rem;
+  .myteam-player-name {
+    font-size: var(--fs-small);
   }
 
-  .myteam-table--editable thead .myteam-rank {
-    width: 3.25rem;
-  }
-
-  .myteam-table thead .myteam-actions {
-    width: 5.5rem;
+  .myteam-player-meta {
+    font-size: 0.75rem;
   }
 }
