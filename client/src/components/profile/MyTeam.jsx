@@ -1,18 +1,23 @@
 // src/components/profile/MyTeam.jsx
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchRoster, removeFromRoster } from '../../redux/slices/teamSlice';
+import { fetchRoster, moveRosterEntry, removeFromRoster } from '../../redux/slices/teamSlice';
 import '../../style/MyTeam.css';
+
+// Match the API's slot order when an entry changes sections.
+function compareSlots(first, second) {
+  if (first.slot === second.slot) return 0;
+  return first.slot < second.slot ? -1 : 1;
+}
 
 function MyTeam({ userId }) {
   const dispatch = useDispatch();
 
   const { roster, rosterUserId, status, error, pendingChange } = useSelector(state => state.team);
   const ownsRoster = useSelector(state => state.auth.currentUser?.id === userId);
-  const [removalMessage, setRemovalMessage] = useState('');
-  const [removalError, setRemovalError] = useState('');
+  const [changeMessage, setChangeMessage] = useState('');
+  const [changeError, setChangeError] = useState('');
   const statusRef = useRef(null);
-  const removingEntryId = pendingChange?.type === 'remove' ? pendingChange.entryId : null;
 
   // Fetch roster on mount or when userId changes
   useEffect(() => {
@@ -21,20 +26,20 @@ function MyTeam({ userId }) {
     }
   }, [dispatch, userId]);
 
-  const handleRemove = async (entryId, playerName, button) => {
+  const saveRosterChange = async (button, { request, successMessage, errorMessage }) => {
     if (!ownsRoster || pendingChange) return;
 
-    setRemovalMessage('');
-    setRemovalError('');
+    setChangeMessage('');
+    setChangeError('');
     const wasFocused = document.activeElement === button;
     try {
-      await dispatch(removeFromRoster({ userId, entryId })).unwrap();
-      setRemovalMessage(`${playerName} removed from your team.`);
+      await dispatch(request).unwrap();
+      setChangeMessage(successMessage);
       if (wasFocused && [button, document.body].includes(document.activeElement)) {
         statusRef.current?.focus();
       }
     } catch {
-      setRemovalError(`Could not remove ${playerName}. Please try again.`);
+      setChangeError(errorMessage);
     }
   };
 
@@ -51,17 +56,18 @@ function MyTeam({ userId }) {
     return <p className="myteam-message myteam-error" role="alert">Error: {msg}</p>;
   }
 
+  const entriesBySlot = [...roster].sort(compareSlots);
   const groups = [
     {
       name: 'Starters',
       headingId: 'myteam-starters',
-      entries: roster.filter(entry => entry.is_starter),
+      entries: entriesBySlot.filter(entry => entry.is_starter),
       emptyMessage: 'No starters selected',
     },
     {
       name: 'Bench',
       headingId: 'myteam-bench',
-      entries: roster.filter(entry => !entry.is_starter),
+      entries: entriesBySlot.filter(entry => !entry.is_starter),
       emptyMessage: 'No bench players',
     },
   ];
@@ -69,12 +75,12 @@ function MyTeam({ userId }) {
   return (
     <div className="myteam-container">
       {ownsRoster && (
-        <p className="myteam-removal-status myteam-message" role="status" ref={statusRef} tabIndex={-1}>
-          {removalMessage}
+        <p className="myteam-change-status myteam-message" role="status" ref={statusRef} tabIndex={-1}>
+          {changeMessage}
         </p>
       )}
-      {ownsRoster && removalError && (
-        <p className="myteam-message myteam-error" role="alert">{removalError}</p>
+      {ownsRoster && changeError && (
+        <p className="myteam-message myteam-error" role="alert">{changeError}</p>
       )}
       {groups.map(({ name, headingId, entries, emptyMessage }) => (
         <section key={headingId}>
@@ -90,32 +96,57 @@ function MyTeam({ userId }) {
                 </tr>
               </thead>
               <tbody>
-                {entries.map(({ id, slot, player }) => (
-                  <tr key={id}>
-                    <td>{slot}</td>
-                    <th scope="row">
-                      <span className="myteam-player-name">{player.name}</span>
-                      <span className="myteam-player-meta">{player.position} · {player.team}</span>
-                    </th>
-                    <td className="myteam-rank">
-                      {Number.isFinite(player.average_rank) ? player.average_rank.toFixed(2) : '—'}
-                    </td>
-                    {ownsRoster && (
-                      <td className="myteam-actions">
-                        <button
-                          type="button"
-                          className="ffrh-button ffrh-button--secondary myteam-remove"
-                          aria-label={`Remove ${player.name}`}
-                          aria-disabled={Boolean(pendingChange)}
-                          aria-busy={removingEntryId === id}
-                          onClick={event => handleRemove(id, player.name, event.currentTarget)}
-                        >
-                          {removingEntryId === id ? 'Removing' : 'Remove'}
-                        </button>
+                {entries.map(({ id, slot, is_starter: isStarter, player }) => {
+                  const pendingAction = pendingChange?.entryId === id ? pendingChange.type : null;
+                  const moveLabel = isStarter ? 'Bench' : 'Start';
+                  const moveDestination = isStarter ? 'Bench' : 'Starters';
+                  return (
+                    <tr key={id}>
+                      <td>{slot}</td>
+                      <th scope="row">
+                        <span className="myteam-player-name">{player.name}</span>
+                        <span className="myteam-player-meta">{player.position} · {player.team}</span>
+                      </th>
+                      <td className="myteam-rank">
+                        {Number.isFinite(player.average_rank) ? player.average_rank.toFixed(2) : '—'}
                       </td>
-                    )}
-                  </tr>
-                ))}
+                      {ownsRoster && (
+                        <td className="myteam-actions">
+                          <div className="myteam-action-buttons">
+                            <button
+                              type="button"
+                              className="ffrh-button ffrh-button--secondary"
+                              aria-label={`${moveLabel} ${player.name}`}
+                              aria-disabled={Boolean(pendingChange)}
+                              aria-busy={pendingAction === 'move'}
+                              onClick={event => saveRosterChange(event.currentTarget, {
+                                request: moveRosterEntry({ userId, entryId: id, isStarter: !isStarter }),
+                                successMessage: `${player.name} moved to ${moveDestination}.`,
+                                errorMessage: `Could not move ${player.name}. Please try again.`,
+                              })}
+                            >
+                              {pendingAction === 'move' ? 'Moving' : moveLabel}
+                            </button>
+                            <button
+                              type="button"
+                              className="ffrh-button ffrh-button--secondary"
+                              aria-label={`Remove ${player.name}`}
+                              aria-disabled={Boolean(pendingChange)}
+                              aria-busy={pendingAction === 'remove'}
+                              onClick={event => saveRosterChange(event.currentTarget, {
+                                request: removeFromRoster({ userId, entryId: id }),
+                                successMessage: `${player.name} removed from your team.`,
+                                errorMessage: `Could not remove ${player.name}. Please try again.`,
+                              })}
+                            >
+                              {pendingAction === 'remove' ? 'Removing' : 'Remove'}
+                            </button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           ) : (

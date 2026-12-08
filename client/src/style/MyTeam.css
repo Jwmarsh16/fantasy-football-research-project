@@ -1,4 +1,5 @@
 .myteam-container {
+  container: myteam / inline-size;
   display: grid;
   gap: var(--space-4);
   margin-top: var(--space-3);
@@ -22,7 +23,7 @@
   color: var(--color-danger);
 }
 
-.myteam-removal-status:empty {
+.myteam-change-status:empty {
   position: absolute;
   padding: 0;
 }
@@ -68,14 +69,19 @@
   overflow-wrap: anywhere;
 }
 
-.myteam-table .myteam-remove {
+.myteam-action-buttons {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.myteam-action-buttons .ffrh-button {
   width: 100%;
   padding-inline: var(--space-1);
   font-size: var(--fs-small);
   overflow-wrap: anywhere;
 }
 
-.myteam-remove[aria-disabled="true"] {
+.myteam-action-buttons .ffrh-button[aria-disabled="true"] {
   opacity: 0.65;
   cursor: default;
 }
@@ -84,6 +90,16 @@
 .myteam-player-meta {
   display: block;
   overflow-wrap: anywhere;
+}
+
+@container myteam (min-width: 34rem) {
+  .myteam-table thead .myteam-actions {
+    width: 11rem;
+  }
+
+  .myteam-action-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .myteam-player-name {

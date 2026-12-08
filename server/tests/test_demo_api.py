@@ -203,6 +203,16 @@ class DemoApiTests(unittest.TestCase):
 
         other, other_headers = self.sign_in("second")
         self.assertEqual(other.post(roster, json=body, headers=other_headers).status_code, 403)
+        move = {"is_starter": True}
+        self.assertEqual(self.client.put(record, json=move).status_code, 401)
+        self.assertEqual(owner.put(record, json=move).status_code, 401)
+        self.assertEqual(other.put(record, json=move, headers=other_headers).status_code, 403)
+        updated = owner.put(record, json=move, headers=owner_headers)
+        self.assertEqual(updated.status_code, 200)
+        self.assertTrue(updated.json["is_starter"])
+        self.assertEqual(updated.json["slot"], "FLEX")
+        self.assertTrue(self.client.get(roster).json[0]["is_starter"])
+
         self.assertEqual(other.delete(record, headers=other_headers).status_code, 403)
         self.assertEqual(owner.delete(record, headers=owner_headers).status_code, 204)
 

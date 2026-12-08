@@ -26,6 +26,13 @@ const rosterWriteOptions = {
   },
 };
 
+function rosterWriteConfig() {
+  return {
+    withCredentials: true,
+    headers: { 'X-CSRF-TOKEN': Cookies.get('csrf_access_token') },
+  };
+}
+
 function refreshRosterIfFetching(userId, { dispatch, getState }) {
   const { rosterUserId, fetchRequestId } = getState().team;
   // A read that started before the write finished may return an older roster.
@@ -43,10 +50,7 @@ export const addToRoster = createAsyncThunk(
         player_id: playerId,      // send player ID
         slot,                     // send roster slot
         is_starter: isStarter     // send starter flag
-      }, {
-        withCredentials: true,
-        headers: { 'X-CSRF-TOKEN': Cookies.get('csrf_access_token') },
-      });
+      }, rosterWriteConfig());
       refreshRosterIfFetching(userId, thunk);
       return res.data;
     } catch (err) {
@@ -56,14 +60,33 @@ export const addToRoster = createAsyncThunk(
   rosterWriteOptions
 );
 
+export const moveRosterEntry = createAsyncThunk(
+  'team/moveRosterEntry',
+  async ({ userId, entryId, isStarter }, thunk) => {
+    try {
+      const res = await axios.put(
+        `/api/roster/${entryId}`,
+        { is_starter: isStarter },
+        rosterWriteConfig()
+      );
+      refreshRosterIfFetching(userId, thunk);
+      return res.data;
+    } catch (err) {
+      // Refresh the displayed roster if another tab removed this entry.
+      if (err.response?.status === 404 && thunk.getState().team.rosterUserId === userId) {
+        thunk.dispatch(fetchRoster(userId));
+      }
+      return thunk.rejectWithValue(err.response?.data || 'Failed to move roster entry');
+    }
+  },
+  rosterWriteOptions
+);
+
 export const removeFromRoster = createAsyncThunk(
   'team/removeFromRoster',
   async ({ userId, entryId }, thunk) => {
     try {
-      await axios.delete(`/api/roster/${entryId}`, {
-        withCredentials: true,
-        headers: { 'X-CSRF-TOKEN': Cookies.get('csrf_access_token') },
-      });
+      await axios.delete(`/api/roster/${entryId}`, rosterWriteConfig());
     } catch (err) {
       // Another tab may have removed the entry already.
       if (err.response?.status !== 404) {
@@ -116,6 +139,16 @@ const teamSlice = createSlice({
           state.roster.push(action.payload);
         }
       })
+      .addCase(moveRosterEntry.pending, (state, action) => {
+        state.pendingChange = { type: 'move', entryId: action.meta.arg.entryId };
+      })
+      .addCase(moveRosterEntry.fulfilled, (state, action) => {
+        if (state.rosterUserId === action.meta.arg.userId) {
+          state.roster = state.roster.map(entry =>
+            entry.id === action.payload.id ? action.payload : entry
+          );
+        }
+      })
       .addCase(removeFromRoster.pending, (state, action) => {
         state.pendingChange = { type: 'remove', entryId: action.meta.arg.entryId };
       })
@@ -124,7 +157,7 @@ const teamSlice = createSlice({
           state.roster = state.roster.filter(entry => entry.id !== action.payload);
         }
       })
-      .addMatcher(isAnyOf(addToRoster.settled, removeFromRoster.settled), (state) => {
+      .addMatcher(isAnyOf(addToRoster.settled, moveRosterEntry.settled, removeFromRoster.settled), (state) => {
         state.pendingChange = null;
       });
   }
