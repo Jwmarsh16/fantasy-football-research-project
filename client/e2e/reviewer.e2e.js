@@ -16,6 +16,9 @@ test('guests can combine catalog filters and compare two players after refresh',
 
   const featuredComparison = page.getByRole('link', { name: 'Compare Mahomes vs. Allen', exact: true });
   const comparison = page.getByRole('table', { name: 'Player comparison' });
+  const sampleStats = page.getByRole('table', { name: 'Sample quarterback stats' });
+  await expect(sampleStats.getByRole('row', { name: /Passing yards/ }).getByRole('cell'))
+    .toHaveText([/^\d[\d,]*$/, /^\d[\d,]*$/]);
   await expect(featuredComparison).toBeInViewport({ ratio: 1 });
   await featuredComparison.click();
   await expect(comparison.getByRole('link')).toHaveText(['Patrick Mahomes', 'Josh Allen']);
@@ -87,6 +90,10 @@ test('guests can combine catalog filters and compare two players after refresh',
   await expect(search).toHaveValue('allen');
   await expect(team).toHaveValue('Buffalo Bills');
   await expect(page.getByRole('button', { name: 'QB', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.goto('/login');
+  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
+  await expect(page).toHaveURL(/\/players$/);
 });
 
 test('a reviewer can browse as a guest, sign in, and save a rank that survives refresh', async ({ page }) => {
@@ -98,7 +105,8 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await page.route('https://**', route => route.abort());
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Fantasy Football Research Hub' })).toBeVisible();
-  await expect(page.getByText('I built this full-stack portfolio project with React, Flask, and PostgreSQL.')).toBeVisible();
+  await expect(page.getByText('Compare NFL players, build your rankings, and put together your lineup.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View source on GitHub' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Log in', exact: true })).toHaveAttribute('href', '/login');
   const communityRankings = page.getByRole('region', { name: 'Community Top 5' });
   await expect(communityRankings.getByText('Includes sample rankings.')).toBeVisible();
@@ -133,6 +141,10 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await expect(rankPlayer).toBeInViewport();
   await rankPlayer.click();
   await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
+  await expect(page).toHaveURL(/\/players\/1$/);
+  await expect(playerSections).toHaveText(['Stats', 'Rank this player']);
+  await rankPlayer.click();
   await page.getByRole('link', { name: 'Register here' }).click();
   await expect(page).toHaveURL(/\/register$/);
   await page.getByLabel('Name', { exact: true }).fill(account);

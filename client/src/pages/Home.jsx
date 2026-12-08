@@ -97,6 +97,11 @@ function Home() {
         <RankingSidebar />
         {isAuthenticated && <NewsSection articles={shuffledNews} />}
       </div>
+
+      <footer className="home-footer">
+        <p>Built with React, Flask, and PostgreSQL.</p>
+        <a href="https://github.com/Jwmarsh16/fantasy-football-research-project">View source on GitHub</a>
+      </footer>
     </main>
   );
 }

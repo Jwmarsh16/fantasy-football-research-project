@@ -43,3 +43,8 @@
   color: var(--color-danger);
   font-size: var(--fs-small);
 }
+
+.form-panel .ffrh-button[aria-disabled="true"] {
+  opacity: 0.65;
+  cursor: default;
+}
