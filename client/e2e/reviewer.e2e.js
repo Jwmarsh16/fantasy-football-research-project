@@ -185,6 +185,23 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await expect(page.getByText(email, { exact: true })).toBeVisible();
   const boardUrl = page.url();
 
+  const profileOptions = page.getByRole('button', { name: 'Profile options', exact: true });
+  const profileMenu = page.locator('#profile-options');
+  const deleteProfile = profileMenu.getByRole('button', { name: 'Delete Profile', exact: true });
+  await profileOptions.click();
+  await expect(profileMenu.getByRole('link')).toHaveCount(0);
+  await expect(deleteProfile).toBeVisible();
+  const confirmation = page.waitForEvent('dialog').then(async dialog => {
+    const type = dialog.type();
+    await dialog.dismiss();
+    return type;
+  });
+  await deleteProfile.click();
+  expect(await confirmation).toBe('confirm');
+  await deleteProfile.press('Escape');
+  await expect(profileMenu).toBeHidden();
+  await expect(profileOptions).toBeFocused();
+
   const editRank = rankingsBoard.getByRole('button', { name: 'Edit rank for Patrick Mahomes', exact: true });
   const editor = rankingsBoard.getByRole('form', { name: 'Edit rank for Patrick Mahomes', exact: true });
   const boardRankField = editor.getByLabel('Rank for Patrick Mahomes');
@@ -291,6 +308,7 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await page.goto(boardUrl);
   await expect(page.getByText(account, { exact: true })).toBeVisible();
   await expect(page.getByText(email, { exact: true })).toHaveCount(0);
+  await expect(profileOptions).toHaveCount(0);
   await expect(rankingsBoard).toHaveCount(0);
   await page.goto('/players/1');
   await expect(page.getByText('Sample data', { exact: true })).toBeVisible();
