@@ -288,6 +288,35 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   const rankBounds = await paddedRank.boundingBox();
   expect(rankBounds.x + rankBounds.width).toBeLessThanOrEqual(page.viewportSize().width);
 
+  const rosterStatus = myTeam.getByRole('status');
+  const startMahomes = bench.getByRole('button', { name: 'Start Patrick Mahomes', exact: true });
+  const failMove = route => route.fulfill({ status: 500 });
+  await page.route('**/api/roster/*', failMove);
+  await startMahomes.focus();
+  await startMahomes.press('Enter');
+  await expect(myTeam.getByRole('alert')).toHaveText('Could not move Patrick Mahomes. Please try again.');
+  await expect(bench.getByRole('rowheader')).toHaveText([/Patrick Mahomes/, /Josh Allen/]);
+  await expect(startMahomes).toBeFocused();
+
+  await page.unroute('**/api/roster/*', failMove);
+  await startMahomes.press('Enter');
+  await expect(rosterStatus).toHaveText('Patrick Mahomes moved to Starters.');
+  await expect(rosterStatus).toBeFocused();
+  const starters = myTeam.getByRole('table', { name: 'Starters (1)' });
+  const remainingBench = myTeam.getByRole('table', { name: 'Bench (1)' });
+  await expect(starters.getByRole('rowheader')).toHaveText(/Patrick Mahomes/);
+  await expect(remainingBench.getByRole('rowheader')).toHaveText(/Josh Allen/);
+  expect((await page.reload()).status()).toBe(200);
+  await expect(starters.getByRole('rowheader')).toHaveText(/Patrick Mahomes/);
+  await expect(starters.getByRole('cell', { name: '1', exact: true })).toBeVisible();
+
+  await starters.getByRole('button', { name: 'Bench Patrick Mahomes', exact: true }).click();
+  await expect(rosterStatus).toHaveText('Patrick Mahomes moved to Bench.');
+  await expect(myTeam.getByText('No starters selected')).toBeVisible();
+  await expect(bench.getByRole('rowheader')).toHaveText([/Patrick Mahomes/, /Josh Allen/]);
+  expect((await page.reload()).status()).toBe(200);
+  await expect(bench.getByRole('rowheader')).toHaveText([/Patrick Mahomes/, /Josh Allen/]);
+
   const removeMahomes = bench.getByRole('button', { name: 'Remove Patrick Mahomes', exact: true });
   await expect(removeMahomes).toBeVisible();
   const removeBounds = await removeMahomes.boundingBox();
@@ -303,10 +332,8 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
 
   await page.unroute('**/api/roster/*', failRemoval);
   await removeMahomes.press('Enter');
-  const removalStatus = myTeam.getByRole('status');
-  await expect(removalStatus).toHaveText('Patrick Mahomes removed from your team.');
-  await expect(removalStatus).toBeFocused();
-  const remainingBench = myTeam.getByRole('table', { name: 'Bench (1)' });
+  await expect(rosterStatus).toHaveText('Patrick Mahomes removed from your team.');
+  await expect(rosterStatus).toBeFocused();
   await expect(remainingBench.getByRole('rowheader')).toHaveText(/Josh Allen/);
   expect((await page.reload()).status()).toBe(200);
   await expect(remainingBench.getByRole('rowheader')).toHaveText(/Josh Allen/);
@@ -350,5 +377,5 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
 
   await page.goto(boardUrl);
   await expect(bench.getByRole('rowheader')).toHaveText([/Josh Allen/, /Patrick Mahomes/]);
-  await expect(myTeam.getByRole('button', { name: /^Remove / })).toHaveCount(0);
+  await expect(myTeam.getByRole('button', { name: /^(Start|Bench|Remove) / })).toHaveCount(0);
 });
