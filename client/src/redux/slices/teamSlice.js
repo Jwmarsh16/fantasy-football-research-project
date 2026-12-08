@@ -1,5 +1,5 @@
 // src/redux/slices/teamSlice.js
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk, isAnyOf } from '@reduxjs/toolkit';
 import axios from 'axios';
 import Cookies from 'js-cookie';
 
@@ -16,10 +16,28 @@ export const fetchRoster = createAsyncThunk(
   }
 );
 
+const rosterWriteOptions = {
+  condition: ({ userId }, { getState }) => {
+    const { auth, team } = getState();
+    return auth.currentUser?.id === userId
+      && team.rosterUserId === userId
+      && team.status !== 'loading'
+      && !team.pendingChange;
+  },
+};
+
+function refreshRosterIfFetching(userId, { dispatch, getState }) {
+  const { rosterUserId, fetchRequestId } = getState().team;
+  // A read that started before the write finished may return an older roster.
+  if (rosterUserId === userId && fetchRequestId) {
+    dispatch(fetchRoster(userId));
+  }
+}
+
 // Async thunk to add a player to the roster
 export const addToRoster = createAsyncThunk(
   'team/addToRoster',
-  async ({ userId, playerId, slot, isStarter }, { rejectWithValue }) => {
+  async ({ userId, playerId, slot, isStarter }, thunk) => {
     try {
       const res = await axios.post(`/api/users/${userId}/roster`, {
         player_id: playerId,      // send player ID
@@ -29,80 +47,85 @@ export const addToRoster = createAsyncThunk(
         withCredentials: true,
         headers: { 'X-CSRF-TOKEN': Cookies.get('csrf_access_token') },
       });
+      refreshRosterIfFetching(userId, thunk);
       return res.data;
     } catch (err) {
-      return rejectWithValue(err.response?.data || 'Failed to add to roster');
+      return thunk.rejectWithValue(err.response?.data || 'Failed to add to roster');
     }
-  }
+  },
+  rosterWriteOptions
 );
 
-// **NEW**: Async thunk to remove a roster entry by ID
 export const removeFromRoster = createAsyncThunk(
   'team/removeFromRoster',
-  async (entryId, { rejectWithValue }) => {
+  async ({ userId, entryId }, thunk) => {
     try {
       await axios.delete(`/api/roster/${entryId}`, {
         withCredentials: true,
         headers: { 'X-CSRF-TOKEN': Cookies.get('csrf_access_token') },
       });
-      return entryId;                                 // return the deleted ID
     } catch (err) {
-      return rejectWithValue(err.response?.data || 'Failed to remove from roster');
+      // Another tab may have removed the entry already.
+      if (err.response?.status !== 404) {
+        return thunk.rejectWithValue(err.response?.data || 'Failed to remove from roster');
+      }
     }
-  }
+    refreshRosterIfFetching(userId, thunk);
+    return entryId;
+  },
+  rosterWriteOptions
 );
 
 const teamSlice = createSlice({
   name: 'team',
   initialState: {
-    roster: [],      // holds fetched roster entries
-    status: 'idle',  // idle | loading | succeeded | failed
-    error: null      // error message if fetch/add/remove fails
+    roster: [],
+    rosterUserId: null,
+    fetchRequestId: null,
+    status: 'idle',
+    error: null,
+    pendingChange: null,
   },
   reducers: {},
   extraReducers: (builder) => {
     builder
-      // fetchRoster handlers
-      .addCase(fetchRoster.pending, (state) => {
+      .addCase(fetchRoster.pending, (state, action) => {
+        if (state.rosterUserId !== action.meta.arg) state.roster = [];
+        state.rosterUserId = action.meta.arg;
+        state.fetchRequestId = action.meta.requestId;
         state.status = 'loading';
         state.error = null;
       })
       .addCase(fetchRoster.fulfilled, (state, action) => {
+        if (state.fetchRequestId !== action.meta.requestId) return;
+        state.fetchRequestId = null;
         state.status = 'succeeded';
         state.roster = action.payload;
       })
       .addCase(fetchRoster.rejected, (state, action) => {
+        if (state.fetchRequestId !== action.meta.requestId) return;
+        state.fetchRequestId = null;
         state.status = 'failed';
         state.error = action.payload;
       })
-
-      // addToRoster handlers
       .addCase(addToRoster.pending, (state) => {
-        state.status = 'loading';
-        state.error = null;
+        state.pendingChange = { type: 'add' };
       })
       .addCase(addToRoster.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        state.roster.push(action.payload); // append new roster entry
+        if (state.rosterUserId === action.meta.arg.userId) {
+          state.roster.push(action.payload);
+        }
       })
-      .addCase(addToRoster.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.payload;
-      })
-
-      // **NEW**: removeFromRoster handlers
-      .addCase(removeFromRoster.pending, (state) => {
-        state.status = 'loading';
-        state.error = null;
+      .addCase(removeFromRoster.pending, (state, action) => {
+        state.pendingChange = { type: 'remove', entryId: action.meta.arg.entryId };
       })
       .addCase(removeFromRoster.fulfilled, (state, action) => {
-        state.status = 'succeeded';
-        // remove the entry with matching ID
-        state.roster = state.roster.filter(r => r.id !== action.payload);
+        if (state.rosterUserId === action.meta.arg.userId) {
+          state.roster = state.roster.filter(entry => entry.id !== action.payload);
+        }
       })
-      .addCase(removeFromRoster.rejected, (state, action) => {
-        state.status = 'failed';
-        state.error = action.payload;
+      .addMatcher(isAnyOf(addToRoster.settled, removeFromRoster.settled), (state) => {
+        state.pendingChange = null;
       });
   }
 });

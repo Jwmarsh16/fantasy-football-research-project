@@ -22,7 +22,6 @@ import {
   updateReview
 } from '../redux/slices/reviewSlice';
 import { deleteUser } from '../redux/slices/authSlice';
-import { fetchRoster } from '../redux/slices/teamSlice'; // added to fetch roster entries
 
 import '../style/ProfileStyle.css';
 import UserInfoCard from '../components/profile/UserInfoCard';
@@ -80,7 +79,7 @@ function Profile() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // fetch user data, reviews, rankings, and roster on mount/user change
+  // fetch user data, reviews, and rankings on mount/user change
   useEffect(() => {
     if (!parsedUserId) {
       navigate(currentUser ? `/profile/${currentUser.id}` : '/login', { replace: true });
@@ -95,19 +94,11 @@ function Profile() {
     }
     dispatch(fetchRankings());
     dispatch(fetchReviews());
-    dispatch(fetchRoster(parsedUserId)); // fetch roster on mount
   }, [parsedUserId, userDetails, dispatch, navigate, currentUser]);
 
   useEffect(() => {
     if (parsedUserId) dispatch(fetchPlayers());
   }, [dispatch, parsedUserId]);
-
-  // re-fetch roster when switching back to My Team tab
-  useEffect(() => {
-    if (activeTab === 'myteam' && parsedUserId) {
-      dispatch(fetchRoster(parsedUserId)); // re-fetch roster on tab switch
-    }
-  }, [activeTab, parsedUserId, dispatch]);
 
   // force re-render when userDetails updates
   useEffect(() => {

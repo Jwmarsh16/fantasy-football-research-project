@@ -36,10 +36,12 @@ function PlayerList() {
 
   const players = useSelector((state) => state.player.players);
   const rankings = useSelector((state) => state.ranking.rankings);
-  const { roster, status: rosterStatus } = useSelector((state) => state.team);
+  const team = useSelector((state) => state.team);
   const status = useSelector((state) => state.player.status);
   const currentUser = useSelector((state) => state.auth.currentUser);
   const [rosterError, setRosterError] = useState('');
+  const roster = team.rosterUserId === currentUser?.id ? team.roster : [];
+  const rosterBusy = team.rosterUserId !== currentUser?.id || team.status === 'loading' || Boolean(team.pendingChange);
 
   const teams = [...new Set(players.map(player => player.team))].sort();
   const positions = [...new Set(players.map(player => player.position))];
@@ -116,14 +118,18 @@ function PlayerList() {
       navigate('/login');
       return;
     }
-    if (rosterStatus === 'loading' || roster.some(entry => entry.player.id === playerId)) return;
+    if (rosterBusy || roster.some(entry => entry.player.id === playerId)) return;
+
+    const usedSlots = new Set(roster.map(entry => entry.slot));
+    let slot = roster.length + 1;
+    while (usedSlots.has(String(slot))) slot += 1;
 
     setRosterError('');
     try {
       await dispatch(addToRoster({
         userId: currentUser.id,
         playerId,
-        slot: roster.length + 1,
+        slot,
         isStarter: false,
       })).unwrap();
     } catch {
@@ -237,7 +243,7 @@ function PlayerList() {
                         type="button"
                         className="ffrh-button ffrh-button--secondary"
                         onClick={() => handleAddToTeam(player.id)}
-                        disabled={added || Boolean(currentUser && rosterStatus === 'loading')}
+                        disabled={added || Boolean(currentUser && rosterBusy)}
                       >
                         {added ? 'Added' : 'Add to Team'}
                       </button>

@@ -288,6 +288,39 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   const rankBounds = await paddedRank.boundingBox();
   expect(rankBounds.x + rankBounds.width).toBeLessThanOrEqual(page.viewportSize().width);
 
+  const removeMahomes = bench.getByRole('button', { name: 'Remove Patrick Mahomes', exact: true });
+  await expect(removeMahomes).toBeVisible();
+  const removeBounds = await removeMahomes.boundingBox();
+  expect(removeBounds.x + removeBounds.width).toBeLessThanOrEqual(page.viewportSize().width);
+
+  const failRemoval = route => route.fulfill({ status: 500 });
+  await page.route('**/api/roster/*', failRemoval);
+  await removeMahomes.focus();
+  await removeMahomes.press('Enter');
+  await expect(myTeam.getByRole('alert')).toHaveText('Could not remove Patrick Mahomes. Please try again.');
+  await expect(bench.getByRole('row', { name: /Patrick Mahomes/ })).toBeVisible();
+  await expect(removeMahomes).toBeFocused();
+
+  await page.unroute('**/api/roster/*', failRemoval);
+  await removeMahomes.press('Enter');
+  const removalStatus = myTeam.getByRole('status');
+  await expect(removalStatus).toHaveText('Patrick Mahomes removed from your team.');
+  await expect(removalStatus).toBeFocused();
+  const remainingBench = myTeam.getByRole('table', { name: 'Bench (1)' });
+  await expect(remainingBench.getByRole('rowheader')).toHaveText(/Josh Allen/);
+  expect((await page.reload()).status()).toBe(200);
+  await expect(remainingBench.getByRole('rowheader')).toHaveText(/Josh Allen/);
+  await expect(myTeam.getByRole('rowheader', { name: /Patrick Mahomes/ })).toHaveCount(0);
+
+  await page.goto('/players?q=mahomes');
+  const mahomesCatalogRow = page.getByRole('row', { name: /Patrick Mahomes/ });
+  const addMahomes = mahomesCatalogRow.getByRole('button', { name: 'Add to Team' });
+  await addMahomes.click();
+  await expect(mahomesCatalogRow.getByRole('button', { name: 'Added', exact: true })).toBeVisible();
+  await page.goto(new URL(boardUrl).pathname);
+  await expect(bench.getByRole('row', { name: /Patrick Mahomes/ }).getByRole('cell', { name: '3', exact: true })).toBeVisible();
+  await expect(bench.getByRole('row', { name: /Josh Allen/ }).getByRole('cell', { name: '2', exact: true })).toBeVisible();
+
   await page.getByRole('button', { name: 'Reviews', exact: true }).click();
   const profileReviews = page.getByRole('region', { name: 'Your Reviews' });
   const reviewTeam = profileReviews.getByRole('combobox', { name: 'Filter by team' });
@@ -314,4 +347,8 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await expect(page.getByText('Sample data', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Log in', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save ranking' })).toHaveCount(0);
+
+  await page.goto(boardUrl);
+  await expect(bench.getByRole('rowheader')).toHaveText([/Josh Allen/, /Patrick Mahomes/]);
+  await expect(myTeam.getByRole('button', { name: /^Remove / })).toHaveCount(0);
 });
