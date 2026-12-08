@@ -31,8 +31,8 @@ function UserList() {
   if (status === 'failed') return <div className="error-message">Error loading users.</div>;
 
   return (
-    <main className="user-list-page container">
-      <h1 className="user-list-title">Users</h1>
+    <main className="container page-shell">
+      <h1 className="page-title user-list-title">Community</h1>
       <UserSearchForm searchUsername={searchUsername} setSearchUsername={setSearchUsername} />
       <UserCardGrid users={filteredUsers} />
     </main>

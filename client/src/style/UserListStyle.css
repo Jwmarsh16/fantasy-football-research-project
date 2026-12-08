@@ -1,12 +1,5 @@
-.user-list-page {
-  padding-block: var(--space-4) var(--space-5);
-}
-
 .user-list-title {
   margin-bottom: var(--space-3);
-  color: var(--color-primary);
-  font-size: var(--fs-h2);
-  line-height: 1.2;
 }
 
 .user-list-search {

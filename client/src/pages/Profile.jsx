@@ -208,7 +208,7 @@ function Profile() {
       : userDetails.profilePic?.trim();
 
   return (
-    <div className="profile-container">
+    <div className="page-shell">
       <div className="container">
         <div className="profile-page profile-layout">
           {/* Sidebar */}
@@ -237,7 +237,7 @@ function Profile() {
           {/* Main content */}
           <main className="profile-main">
             <div className="profile-header">
-              <h1 className="profile-title">Profile</h1>
+              <h1 className="page-title">Profile</h1>
             </div>
 
             {/* Tab navigation */}
