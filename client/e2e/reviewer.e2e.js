@@ -29,7 +29,16 @@ test('guests can combine catalog filters and compare two players after refresh',
     .toHaveText([/^\d[\d,]*$/, /^\d[\d,]*$/]);
   await expect(featuredComparison).toBeInViewport({ ratio: 1 });
   await featuredComparison.click();
-  await expect(comparison.getByRole('link')).toHaveText(['Patrick Mahomes', 'Josh Allen']);
+  const mahomesLink = comparison.getByRole('link', { name: 'Patrick Mahomes', exact: true });
+  const allenLink = comparison.getByRole('link', { name: 'Josh Allen', exact: true });
+  await expect(mahomesLink).toBeVisible();
+  await expect(allenLink).toBeVisible();
+  const highlights = page.getByRole('region', { name: 'Matchup highlights' });
+  await expect(highlights.getByText('Sample stats', { exact: true })).toBeVisible();
+  await expect(highlights.getByRole('listitem')).toHaveCount(3);
+  const passingHighlight = highlights.getByRole('listitem').filter({ hasText: 'Passing yards' });
+  await expect(passingHighlight).toContainText('Josh Allen');
+  await expect(passingHighlight).toContainText('696 more');
   await expect(compareNav).toHaveAttribute('aria-current', 'page');
   await expect(playersNav).not.toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', { name: 'Back to players', exact: true }).click();
@@ -80,20 +89,34 @@ test('guests can combine catalog filters and compare two players after refresh',
   await expect(secondPlayer.getByRole('option', { name: 'Stefon Diggs', exact: true })).toHaveCount(0);
   await secondPlayer.selectOption({ label: 'Josh Allen' });
 
-  await expect(comparison.getByText('Patrick Mahomes', { exact: true })).toBeVisible();
-  await expect(comparison.getByText('Josh Allen', { exact: true })).toBeVisible();
+  await expect(mahomesLink).toBeVisible();
+  await expect(allenLink).toBeVisible();
   const mahomesHeader = comparison.getByRole('columnheader', { name: 'Patrick Mahomes, Kansas City Chiefs', exact: true });
   const allenHeader = comparison.getByRole('columnheader', { name: 'Josh Allen, Buffalo Bills', exact: true });
   await expect(mahomesHeader.getByText('KC', { exact: true })).toBeVisible();
   await expect(allenHeader.getByText('BUF', { exact: true })).toBeVisible();
+  for (const column of [mahomesHeader, allenHeader]) {
+    await expect.poll(() => column.locator('img').evaluate(photo => photo.naturalWidth)).toBeGreaterThan(0);
+    await expect(column.getByText('QB', { exact: true })).toBeHidden();
+  }
   await expect(comparison.getByRole('rowheader', { name: 'Team', exact: true })).toHaveCount(0);
-  for (const metric of ['Community average rank', 'Votes', 'Passing yards']) {
+  for (const metric of ['Community rankings', 'Passing', 'Rushing', 'Votes', 'Passing yards']) {
     await expect(comparison.getByRole('rowheader', { name: metric, exact: true })).toBeVisible();
   }
+  for (const metric of ['Community average rank', 'Interceptions']) {
+    await expect(comparison.getByRole('rowheader', { name: `${metric} Lower is better`, exact: true })).toBeVisible();
+  }
   expect((await page.reload()).status()).toBe(200);
-  await expect(comparison.getByText('Josh Allen', { exact: true })).toBeVisible();
-  await page.getByRole('combobox', { name: 'Position', exact: true }).selectOption('WR');
+  await expect(allenLink).toBeVisible();
+  const comparisonPosition = page.getByRole('combobox', { name: 'Position', exact: true });
+  await comparisonPosition.selectOption('WR');
   await expect(comparison).toHaveCount(0);
+  await comparisonPosition.selectOption('K');
+  await page.getByRole('combobox', { name: 'First player', exact: true }).selectOption({ label: 'Justin Tucker' });
+  await secondPlayer.selectOption({ label: 'Harrison Butker' });
+  await expect(comparison.getByRole('rowheader', { name: 'Community rankings', exact: true })).toBeVisible();
+  await expect(page.getByText('Sample stats are unavailable for these players.')).toBeVisible();
+  await expect(highlights).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Logout', exact: true })).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Back to players', exact: true }).click();
