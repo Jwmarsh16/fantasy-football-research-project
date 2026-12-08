@@ -1,6 +1,6 @@
 // src/components/auth/LoginForm.jsx
 import { useDispatch, useSelector } from 'react-redux';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { loginUser } from '../../redux/slices/authSlice';
 import { Formik, Form, Field, ErrorMessage } from 'formik';
 import * as Yup from 'yup';
@@ -9,6 +9,8 @@ function LoginForm() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { state } = useLocation();
+  const playerId = state?.playerId;
+  const playerPath = Number.isSafeInteger(playerId) && playerId > 0 ? `/players/${playerId}` : null;
   const authStatus = useSelector((state) => state.auth.status);
   const authError = useSelector((state) => state.auth.error);
 
@@ -27,9 +29,7 @@ function LoginForm() {
       .unwrap()
       .then((response) => {
         if (response && response.id) {
-          const playerId = state?.playerId;
-          const destination = Number.isSafeInteger(playerId) && playerId > 0 ? `/players/${playerId}` : '/';
-          navigate(destination);
+          navigate(playerPath ?? '/');
         }
       })
       .catch((error) => {
@@ -65,6 +65,15 @@ function LoginForm() {
           </button>
 
           {authStatus === 'failed' && <p className="form-panel-error" role="alert">{authError}</p>}
+
+          <Link
+            className="ffrh-button ffrh-button--secondary"
+            to={playerPath ?? '/players'}
+            aria-disabled={isSubmitting}
+            onClick={event => { if (isSubmitting) event.preventDefault(); }}
+          >
+            Continue as guest
+          </Link>
         </Form>
       )}
     </Formik>
