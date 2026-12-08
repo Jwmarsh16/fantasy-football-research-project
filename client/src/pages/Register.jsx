@@ -24,8 +24,8 @@ function Register() {
   };
 
   return (
-    <main className="form-page">
-      <h1 className="form-page-title">Register</h1>
+    <main className="form-page page-shell">
+      <h1 className="page-title form-page-title">Register</h1>
       <RegisterForm onSubmit={handleRegister} />
       {authStatus === 'failed' && <p className="form-panel-error" role="alert">{authError}</p>}
     </main>

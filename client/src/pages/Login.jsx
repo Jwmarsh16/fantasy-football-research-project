@@ -7,8 +7,8 @@ function Login() {
   const { state } = useLocation();
 
   return (
-    <main className="form-page">
-      <h1 className="form-page-title">Login</h1>
+    <main className="form-page page-shell">
+      <h1 className="page-title form-page-title">Login</h1>
       <LoginForm />
       <p className="form-page-footer">
         Don’t have an account?{' '}

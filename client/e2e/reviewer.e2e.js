@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
-async function openPrimaryNavigation(page) {
+async function openAccountNavigation(page) {
   const nav = page.getByRole('navigation', { name: 'Primary' });
-  const toggle = nav.getByRole('button', { name: 'Toggle navigation' });
+  const toggle = nav.getByRole('button', { name: 'Toggle account menu' });
   if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') === 'false') {
     await toggle.click();
   }
@@ -14,6 +14,14 @@ test('guests can combine catalog filters and compare two players after refresh',
   await page.route('https://**', route => route.abort());
   await page.goto('/');
 
+  const nav = page.getByRole('navigation', { name: 'Primary' });
+  const playersNav = nav.getByRole('link', { name: 'Players', exact: true });
+  const compareNav = nav.getByRole('link', { name: 'Compare', exact: true });
+  const communityNav = nav.getByRole('link', { name: 'Community', exact: true });
+  for (const link of [playersNav, compareNav, communityNav]) {
+    await expect(link).toBeInViewport({ ratio: 1 });
+  }
+
   const featuredComparison = page.getByRole('link', { name: 'Compare Mahomes vs. Allen', exact: true });
   const comparison = page.getByRole('table', { name: 'Player comparison' });
   const sampleStats = page.getByRole('table', { name: 'Sample quarterback stats' });
@@ -22,6 +30,8 @@ test('guests can combine catalog filters and compare two players after refresh',
   await expect(featuredComparison).toBeInViewport({ ratio: 1 });
   await featuredComparison.click();
   await expect(comparison.getByRole('link')).toHaveText(['Patrick Mahomes', 'Josh Allen']);
+  await expect(compareNav).toHaveAttribute('aria-current', 'page');
+  await expect(playersNav).not.toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', { name: 'Back to players', exact: true }).click();
 
   const comparePlayers = page.getByRole('link', { name: 'Compare Players', exact: true });
@@ -91,7 +101,21 @@ test('guests can combine catalog filters and compare two players after refresh',
   await expect(team).toHaveValue('Buffalo Bills');
   await expect(page.getByRole('button', { name: 'QB', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
-  await page.goto('/login');
+  await communityNav.click();
+  await expect(page.getByRole('heading', { name: 'Community', exact: true })).toBeVisible();
+  await expect(communityNav).toHaveAttribute('aria-current', 'page');
+
+  await openAccountNavigation(page);
+  const navLogin = nav.getByRole('link', { name: 'Log in', exact: true });
+  const accountToggle = nav.getByRole('button', { name: 'Toggle account menu' });
+  if (await accountToggle.isVisible()) {
+    await navLogin.focus();
+    await page.keyboard.press('Escape');
+    await expect(navLogin).toBeHidden();
+    await expect(accountToggle).toBeFocused();
+    await openAccountNavigation(page);
+  }
+  await navLogin.click();
   await page.getByRole('link', { name: 'Continue as guest', exact: true }).click();
   await expect(page).toHaveURL(/\/players$/);
 });
@@ -107,7 +131,7 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await expect(page.getByRole('heading', { name: 'Fantasy Football Research Hub' })).toBeVisible();
   await expect(page.getByText('Compare NFL players, build your rankings, and put together your lineup.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'View source on GitHub' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Log in', exact: true })).toHaveAttribute('href', '/login');
+  await expect(page.getByRole('main').getByRole('link', { name: 'Log in', exact: true })).toHaveAttribute('href', '/login');
   const communityRankings = page.getByRole('region', { name: 'Community Top 5' });
   await expect(communityRankings.getByText('Includes sample rankings.')).toBeVisible();
   const rankedPlayers = communityRankings.getByRole('link');
@@ -278,7 +302,7 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await expect(personalRankings.getByRole('link', { name: 'Patrick Mahomes' })).toBeVisible();
   await expect(page.getByText(email, { exact: true })).toBeVisible();
 
-  const nav = await openPrimaryNavigation(page);
+  const nav = await openAccountNavigation(page);
   await nav.getByRole('link', { name: 'My Rankings', exact: true }).click();
   await expect(rankedPlayer).toBeVisible();
 
@@ -288,8 +312,8 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
     await playerRow.getByRole('button', { name: 'Add to Team' }).click();
     await expect(playerRow.getByRole('button', { name: 'Added', exact: true })).toBeVisible();
   }
-  await page.goto(boardUrl);
-  await page.getByRole('button', { name: 'My Team', exact: true }).click();
+  await openAccountNavigation(page);
+  await nav.getByRole('link', { name: 'My Team', exact: true }).click();
   const myTeam = page.getByRole('region', { name: 'My Team' });
   await expect(myTeam.getByText('No starters selected')).toBeVisible();
   const bench = myTeam.getByRole('table', { name: 'Bench (2)' });
@@ -379,7 +403,7 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await defense.click();
   await expect(profileReviews.getByRole('heading', { name: 'Patrick Mahomes', exact: true })).toBeVisible();
 
-  await openPrimaryNavigation(page);
+  await openAccountNavigation(page);
   await logout.click();
   await expect(logout).toBeHidden();
   await page.goto(boardUrl);
@@ -389,7 +413,7 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await expect(rankingsBoard).toHaveCount(0);
   await page.goto('/players/1');
   await expect(page.getByText('Sample data', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Log in', exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: 'Log in', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save ranking' })).toHaveCount(0);
 
   await page.goto(boardUrl);

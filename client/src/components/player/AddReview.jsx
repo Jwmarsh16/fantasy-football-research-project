@@ -19,12 +19,12 @@ function AddReview() {
   const currentUser = useSelector(state => state.auth.currentUser);
 
   if (!currentUser) {
-    return <main className="form-page"><p><Link to="/login">Log in</Link> to post a review.</p></main>;
+    return <main className="form-page page-shell"><p><Link to="/login">Log in</Link> to post a review.</p></main>;
   }
 
   return (
-    <main className="form-page">
-      <h1 className="form-page-title">Add Review</h1>
+    <main className="form-page page-shell">
+      <h1 className="page-title form-page-title">Add Review</h1>
       <Formik
         initialValues={{ reviewText: '' }}
         validationSchema={validationSchema}

@@ -2,15 +2,11 @@
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding: var(--space-5) var(--page-gutter);
+  padding-inline: var(--page-gutter);
 }
 
 .form-page-title {
-  margin-bottom: var(--space-4);
-  color: var(--color-primary);
-  font-family: var(--font-heading);
-  font-size: var(--fs-h2);
-  line-height: 1.2;
+  margin-bottom: var(--space-3);
 }
 
 .form-panel {

@@ -1,9 +1,3 @@
-.player-detail-page {
-  max-width: 1120px;
-  padding-block: var(--space-4) var(--space-5);
-  background: var(--color-bg);
-}
-
 .player-detail-container {
   display: grid;
   gap: var(--space-3);
@@ -11,7 +5,6 @@
 
 .player-detail-back {
   justify-self: start;
-  color: var(--color-primary);
 }
 
 .player-detail-header {
@@ -33,12 +26,7 @@
   gap: var(--space-3);
 }
 
-.player-detail-identity h1 {
-  margin: 0;
-  color: var(--color-primary);
-  font-family: var(--font-heading);
-  font-size: clamp(var(--fs-h3), 4vw, var(--fs-h1));
-  line-height: 1.2;
+.player-detail-identity .page-title {
   overflow-wrap: anywhere;
 }
 
@@ -144,10 +132,6 @@
 }
 
 @media (max-width: 600px) {
-  .player-detail-page {
-    padding-inline: var(--space-3);
-  }
-
   .player-detail-header,
   .community-reviews {
     padding: var(--space-3);

@@ -99,9 +99,9 @@ function PlayerDetail() {
     });
 
   return (
-    <main className="player-detail-page container">
+    <main className="container page-shell">
       <div className="player-detail-container">
-        <Link className="player-detail-back" to={{ pathname: '/players', search: state?.catalogSearch ?? '' }}>
+        <Link className="page-back-link player-detail-back" to={{ pathname: '/players', search: state?.catalogSearch ?? '' }}>
           Back to players
         </Link>
         <header className="player-detail-header" style={{ '--player-accent': teamColors[player.team] || 'var(--color-primary)' }}>
@@ -116,7 +116,7 @@ function PlayerDetail() {
               />
             </div>
             <div>
-              <h1>{player.name}</h1>
+              <h1 className="page-title">{player.name}</h1>
               <p>{player.position} · {player.team}</p>
             </div>
           </div>

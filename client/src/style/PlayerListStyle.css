@@ -1,14 +1,5 @@
-.player-list-page.container {
-  padding-block: var(--space-4) var(--space-5);
-}
-
 .player-list-title {
   grid-area: title;
-  margin: 0;
-  color: var(--color-primary);
-  font-family: var(--font-heading);
-  font-size: clamp(1.625rem, 3vw, var(--fs-h2));
-  line-height: 1.15;
 }
 
 .player-list-header {
@@ -22,9 +13,6 @@
 
 .player-list-data-note {
   grid-area: note;
-  margin: 0;
-  color: var(--color-muted);
-  font-size: var(--fs-small);
 }
 
 .player-list-compare {

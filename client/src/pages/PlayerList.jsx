@@ -137,10 +137,10 @@ function PlayerList() {
   if (status === 'failed') return <div className="error-message">Error loading players.</div>;
 
   return (
-    <main className="player-list-page container">
+    <main className="container page-shell">
       <header className="player-list-header">
-        <h1 className="player-list-title">Player Catalog</h1>
-        <p className="player-list-data-note">
+        <h1 className="page-title player-list-title">Player Catalog</h1>
+        <p className="page-description player-list-data-note">
           <strong>Portfolio demo.</strong> Player profiles and stats use sample data.
         </p>
         <Link className="ffrh-button player-list-compare" to={`/players/compare${compareSearch}`} state={{ catalogSearch }}>

@@ -58,13 +58,13 @@ function PlayerComparison() {
   }
 
   return (
-    <main className="player-comparison-page container">
+    <main className="container page-shell">
       <header className="comparison-header">
-        <Link className="comparison-back" to={{ pathname: '/players', search: state?.catalogSearch ?? '' }}>
+        <Link className="page-back-link" to={{ pathname: '/players', search: state?.catalogSearch ?? '' }}>
           Back to players
         </Link>
-        <h1>Compare Players</h1>
-        <p className="comparison-intro">Choose a position, then select two players to compare sample stats and community rankings.</p>
+        <h1 className="page-title">Compare Players</h1>
+        <p className="page-description">Choose a position, then select two players to compare sample stats and community rankings.</p>
       </header>
 
       {loading ? (
