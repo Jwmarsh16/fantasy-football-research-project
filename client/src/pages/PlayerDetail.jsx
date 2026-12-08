@@ -12,13 +12,9 @@ import RankingReviewForm, { PlayerReviewForm } from '../components/player/Rankin
 import SortDropdown from '../components/player/SortDropdown';
 import ReviewRankingList from '../components/player/ReviewRankingList';
 import { teamColors } from '../constants/teamColors';
+import { getPlayerHeadshot } from '../utils/playerImages';
 
 import '../style/PlayerDetailStyle.css';
-
-const getPlayerHeadshot = (playerName) => {
-  const formattedName = playerName.toLowerCase().replace(/ /g, '_');
-  return `/images/players/${formattedName}.png`;
-};
 
 function PlayerDetail() {
   const { id } = useParams();

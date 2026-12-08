@@ -7,15 +7,11 @@ import { fetchRankings } from '../redux/slices/rankingSlice';
 import { fetchRoster, addToRoster } from '../redux/slices/teamSlice';
 import TeamDropdown from '../components/player/TeamDropdown';
 import SortControls from '../components/player/SortControls';
+import { getPlayerHeadshot } from '../utils/playerImages';
 import { compareCommunityRank, summarizePlayerRankings } from '../utils/rankingUtils';
 import '../style/PlayerListStyle.css';
 
 const catalogSortOptions = ['team', 'position', 'ranking'];
-
-const getPlayerHeadshot = (playerName) => {
-  const formattedName = playerName.toLowerCase().replace(/ /g, "_");
-  return `/images/players/${formattedName}.png`;
-};
 
 function withFilters(searchParams, changes) {
   const next = new URLSearchParams(searchParams);

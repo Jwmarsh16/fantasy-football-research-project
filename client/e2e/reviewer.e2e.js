@@ -281,8 +281,13 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   const myTeam = page.getByRole('region', { name: 'My Team' });
   await expect(myTeam.getByText('No starters selected')).toBeVisible();
   const bench = myTeam.getByRole('table', { name: 'Bench (2)' });
-  const roundedRank = bench.getByRole('row', { name: /Patrick Mahomes/ }).getByRole('cell', { name: /^\d+\.\d{2}$/ });
-  const paddedRank = bench.getByRole('row', { name: /Josh Allen/ }).getByRole('cell', { name: '17.40', exact: true });
+  const benchMahomes = bench.getByRole('row', { name: /Patrick Mahomes/ });
+  await expect(benchMahomes.getByRole('link', { name: 'Patrick Mahomes', exact: true })).toHaveAttribute('href', '/players/1');
+  await expect(benchMahomes.getByText('KC · QB', { exact: true })).toBeVisible();
+  await expect(benchMahomes.getByTitle('Roster slot 1')).toHaveText('BN');
+  await expect.poll(() => benchMahomes.locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  const roundedRank = benchMahomes.getByText(/^Avg \d+\.\d{2}$/);
+  const paddedRank = bench.getByRole('row', { name: /Josh Allen/ }).getByText('Avg 17.40', { exact: true });
   await expect(roundedRank).toBeVisible();
   await expect(paddedRank).toBeVisible();
   const rankBounds = await paddedRank.boundingBox();
@@ -308,7 +313,7 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await expect(remainingBench.getByRole('rowheader')).toHaveText(/Josh Allen/);
   expect((await page.reload()).status()).toBe(200);
   await expect(starters.getByRole('rowheader')).toHaveText(/Patrick Mahomes/);
-  await expect(starters.getByRole('cell', { name: '1', exact: true })).toBeVisible();
+  await expect(starters.getByTitle('Roster slot 1')).toHaveText('QB');
 
   await starters.getByRole('button', { name: 'Bench Patrick Mahomes', exact: true }).click();
   await expect(rosterStatus).toHaveText('Patrick Mahomes moved to Bench.');
@@ -345,8 +350,8 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await addMahomes.click();
   await expect(mahomesCatalogRow.getByRole('button', { name: 'Added', exact: true })).toBeVisible();
   await page.goto(new URL(boardUrl).pathname);
-  await expect(bench.getByRole('row', { name: /Patrick Mahomes/ }).getByRole('cell', { name: '3', exact: true })).toBeVisible();
-  await expect(bench.getByRole('row', { name: /Josh Allen/ }).getByRole('cell', { name: '2', exact: true })).toBeVisible();
+  await expect(bench.getByRole('row', { name: /Patrick Mahomes/ }).getByTitle('Roster slot 3')).toHaveText('BN');
+  await expect(bench.getByRole('row', { name: /Josh Allen/ }).getByTitle('Roster slot 2')).toHaveText('BN');
 
   await page.getByRole('button', { name: 'Reviews', exact: true }).click();
   const profileReviews = page.getByRole('region', { name: 'Your Reviews' });

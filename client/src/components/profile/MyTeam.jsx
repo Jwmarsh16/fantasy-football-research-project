@@ -1,13 +1,37 @@
 // src/components/profile/MyTeam.jsx
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
+import { teamAbbreviations } from '../../constants/teamColors';
 import { fetchRoster, moveRosterEntry, removeFromRoster } from '../../redux/slices/teamSlice';
+import { getPlayerHeadshot } from '../../utils/playerImages';
 import '../../style/MyTeam.css';
 
-// Match the API's slot order when an entry changes sections.
+const starterSlotOrder = new Map([
+  ['QB', 0],
+  ['RB', 1],
+  ['WR', 2],
+  ['TE', 3],
+  ['FLEX', 4],
+  ['DEF', 5],
+  ['D/ST', 5],
+  ['DST', 5],
+  ['K', 6],
+]);
+
 function compareSlots(first, second) {
   if (first.slot === second.slot) return 0;
   return first.slot < second.slot ? -1 : 1;
+}
+
+function rosterSlotLabel(slot, isStarter, position) {
+  if (!/^\d+$/.test(slot)) return slot;
+  return isStarter ? position || slot : 'BN';
+}
+
+function lineupOrder(entry) {
+  const label = rosterSlotLabel(entry.slot, true, entry.player.position);
+  return starterSlotOrder.get(label.toUpperCase()) ?? starterSlotOrder.size;
 }
 
 function MyTeam({ userId }) {
@@ -61,7 +85,8 @@ function MyTeam({ userId }) {
     {
       name: 'Starters',
       headingId: 'myteam-starters',
-      entries: entriesBySlot.filter(entry => entry.is_starter),
+      entries: entriesBySlot.filter(entry => entry.is_starter)
+        .sort((first, second) => lineupOrder(first) - lineupOrder(second)),
       emptyMessage: 'No starters selected',
     },
     {
@@ -83,15 +108,16 @@ function MyTeam({ userId }) {
         <p className="myteam-message myteam-error" role="alert">{changeError}</p>
       )}
       {groups.map(({ name, headingId, entries, emptyMessage }) => (
-        <section key={headingId}>
-          <h4 id={headingId} className="myteam-section-title">{name} ({entries.length})</h4>
+        <section key={headingId} className="myteam-group">
+          <h4 id={headingId} className="myteam-section-title">
+            {name} <span>({entries.length})</span>
+          </h4>
           {entries.length ? (
-            <table className={ownsRoster ? 'myteam-table myteam-table--editable' : 'myteam-table'} aria-labelledby={headingId}>
+            <table className="myteam-table" aria-labelledby={headingId}>
               <thead>
                 <tr>
-                  <th scope="col">Slot</th>
+                  <th scope="col" className="myteam-slot">Slot</th>
                   <th scope="col">Player</th>
-                  <th scope="col" className="myteam-rank">Avg rank</th>
                   {ownsRoster && <th scope="col" className="myteam-actions">Actions</th>}
                 </tr>
               </thead>
@@ -100,22 +126,45 @@ function MyTeam({ userId }) {
                   const pendingAction = pendingChange?.entryId === id ? pendingChange.type : null;
                   const moveLabel = isStarter ? 'Bench' : 'Start';
                   const moveDestination = isStarter ? 'Bench' : 'Starters';
+                  const teamCode = teamAbbreviations.get(player.team) ?? player.team;
+                  const averageRank = Number.isFinite(player.average_rank) ? player.average_rank.toFixed(2) : '—';
                   return (
                     <tr key={id}>
-                      <td>{slot}</td>
-                      <th scope="row">
-                        <span className="myteam-player-name">{player.name}</span>
-                        <span className="myteam-player-meta">{player.position} · {player.team}</span>
-                      </th>
-                      <td className="myteam-rank">
-                        {Number.isFinite(player.average_rank) ? player.average_rank.toFixed(2) : '—'}
+                      <td className="myteam-slot">
+                        <span className="myteam-slot-label" title={`Roster slot ${slot}`}>
+                          {rosterSlotLabel(slot, isStarter, player.position)}
+                        </span>
                       </td>
+                      <th scope="row">
+                        <div className="myteam-player">
+                          <span className="myteam-player-photo" aria-hidden="true">
+                            {player.position}
+                            <img
+                              key={player.name}
+                              src={getPlayerHeadshot(player.name)}
+                              alt=""
+                              loading="lazy"
+                              decoding="async"
+                              onError={event => { event.currentTarget.hidden = true; }}
+                            />
+                          </span>
+                          <div className="myteam-player-details">
+                            <Link className="myteam-player-name" to={`/players/${player.id}`}>
+                              {player.name}
+                            </Link>
+                            <span className="myteam-player-meta">
+                              <span title={player.team}>{teamCode} · {player.position}</span>
+                              <span className="myteam-average-rank" title="Community average rank">Avg {averageRank}</span>
+                            </span>
+                          </div>
+                        </div>
+                      </th>
                       {ownsRoster && (
                         <td className="myteam-actions">
                           <div className="myteam-action-buttons">
                             <button
                               type="button"
-                              className="ffrh-button ffrh-button--secondary"
+                              className="ffrh-button myteam-move"
                               aria-label={`${moveLabel} ${player.name}`}
                               aria-disabled={Boolean(pendingChange)}
                               aria-busy={pendingAction === 'move'}
@@ -129,8 +178,9 @@ function MyTeam({ userId }) {
                             </button>
                             <button
                               type="button"
-                              className="ffrh-button ffrh-button--secondary"
+                              className="ffrh-button myteam-remove"
                               aria-label={`Remove ${player.name}`}
+                              title={`Remove ${player.name}`}
                               aria-disabled={Boolean(pendingChange)}
                               aria-busy={pendingAction === 'remove'}
                               onClick={event => saveRosterChange(event.currentTarget, {
@@ -139,7 +189,12 @@ function MyTeam({ userId }) {
                                 errorMessage: `Could not remove ${player.name}. Please try again.`,
                               })}
                             >
-                              {pendingAction === 'remove' ? 'Removing' : 'Remove'}
+                              <span className="myteam-remove-symbol" aria-hidden="true">
+                                {pendingAction === 'remove' ? '…' : '×'}
+                              </span>
+                              <span className="myteam-remove-label">
+                                {pendingAction === 'remove' ? 'Removing' : 'Remove'}
+                              </span>
                             </button>
                           </div>
                         </td>
@@ -150,7 +205,7 @@ function MyTeam({ userId }) {
               </tbody>
             </table>
           ) : (
-            <p className="myteam-message">{emptyMessage}</p>
+            <p className="myteam-empty">{emptyMessage}</p>
           )}
         </section>
       ))}
