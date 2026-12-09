@@ -8,7 +8,7 @@ const metricsByPosition = {
   QB: [
     ['Passing yards', 'passing', 'yds'],
     ['Passing touchdowns', 'passing', 'td'],
-    ['Interceptions', 'passing', 'int'],
+    ['Interceptions', 'passing', 'int', 'lower'],
     ['QBR', 'passing', 'qbr'],
     ['Rushing yards', 'rushing', 'yds'],
     ['Rushing touchdowns', 'rushing', 'td'],
@@ -33,9 +33,20 @@ export function getComparisonStats(firstPlayer, secondPlayer) {
   // Use stats supported by the sample data. K and DEF still show team and rankings.
   const metrics = Object.hasOwn(metricsByPosition, position) ? metricsByPosition[position] : [];
 
-  return metrics.map(([label, category, key]) => ({
+  return metrics.map(([label, category, key, direction = 'higher']) => ({
     label,
+    category,
+    direction,
     firstValue: getStat(firstPlayer, category, key),
     secondValue: getStat(secondPlayer, category, key),
   })).filter(row => row.firstValue !== null || row.secondValue !== null);
+}
+
+export function getComparisonLeaderIndex({ firstValue, secondValue, direction }) {
+  if (!direction || !Number.isFinite(firstValue) || !Number.isFinite(secondValue) || firstValue === secondValue) {
+    return null;
+  }
+
+  const firstLeads = direction === 'lower' ? firstValue < secondValue : firstValue > secondValue;
+  return firstLeads ? 0 : 1;
 }
