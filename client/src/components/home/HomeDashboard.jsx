@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import { fetchRoster } from '../../redux/slices/teamSlice';
+import FeaturedMatchup from './FeaturedMatchup';
 import RankingSidebar from './RankingSidebar';
 
 function HomeDashboard() {
@@ -39,6 +40,10 @@ function HomeDashboard() {
           <Link className="ffrh-button ffrh-button--secondary" to="/players/compare">Compare</Link>
         </nav>
       </header>
+
+      <div className="dashboard-matchup">
+        <FeaturedMatchup />
+      </div>
 
       <div className="dashboard-summaries">
         <section className="dashboard-roster" aria-labelledby="dashboard-roster-title">

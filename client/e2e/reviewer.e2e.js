@@ -221,8 +221,15 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await expect(page.getByRole('heading', { name: 'Fantasy Football News & Updates' })).toHaveCount(0);
   await expect(rosterCounts).toHaveText(['0', '0', '0']);
   await expect(personalRankings.getByText('You haven’t ranked any players yet.')).toBeVisible();
-  await shortcuts.getByRole('link', { name: 'Compare', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Compare Players', exact: true })).toBeVisible();
+  await expect(shortcuts.getByRole('link', { name: 'Compare', exact: true })).toHaveAttribute('href', '/players/compare');
+  const featuredMatchup = page.getByRole('region', { name: 'Featured QB matchup', exact: true });
+  await expect(featuredMatchup.getByRole('table', { name: 'Sample quarterback stats' })).toBeVisible();
+  const compareMatchup = featuredMatchup.getByRole('link', { name: 'Compare Mahomes vs. Allen', exact: true });
+  await expect(compareMatchup).toBeInViewport({ ratio: 1 });
+  await compareMatchup.click();
+  const comparisonTable = page.getByRole('table', { name: 'Player comparison' });
+  await expect(comparisonTable.getByRole('link', { name: 'Patrick Mahomes', exact: true })).toBeVisible();
+  await expect(comparisonTable.getByRole('link', { name: 'Josh Allen', exact: true })).toBeVisible();
 
   await page.goto('/players/1');
   await expect(rankPlayer).toBeInViewport();

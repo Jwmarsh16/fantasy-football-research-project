@@ -156,6 +156,22 @@
   text-underline-offset: 3px;
 }
 
+@media (min-width: 769px) {
+  .dashboard-matchup .welcome-matchup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+  }
+
+  .dashboard-matchup .welcome-matchup-header {
+    grid-area: 1 / 1;
+  }
+
+  .dashboard-matchup .welcome-matchup-link {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+}
+
 @media (max-width: 768px) {
   .home-page {
     gap: var(--space-3);
