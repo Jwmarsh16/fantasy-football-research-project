@@ -147,10 +147,17 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   const account = `reviewer-${randomUUID().slice(0, 8)}`;
   const email = `${account}@example.test`;
   const password = 'LocalTestPassword123!';
+  const nav = page.getByRole('navigation', { name: 'Primary' });
+  const home = nav.getByRole('link', { name: 'FFRH home', exact: true });
+  const shortcuts = page.getByRole('navigation', { name: 'Dashboard shortcuts' });
+  const rosterSummary = page.getByRole('region', { name: 'My Team', exact: true });
+  const rosterCounts = rosterSummary.locator('dd');
+  const personalRankings = page.getByRole('region', { name: 'My Rankings', exact: true });
 
   // Keep the local smoke test independent of analytics and remote image/font hosts.
   await page.route('https://**', route => route.abort());
   await page.goto('/');
+  await expect(shortcuts).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Fantasy Football Research Hub' })).toBeVisible();
   await expect(page.getByText('Compare NFL players, build your rankings, and put together your lineup.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'View source on GitHub' })).toBeVisible();
@@ -208,6 +215,16 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await expect(page).toHaveURL(/\/players\/1$/);
   await expect(page.getByRole('heading', { name: 'Patrick Mahomes' })).toBeVisible();
   await expect(playerSections).toHaveText(['Rank this player', 'Stats']);
+
+  await home.click();
+  await expect(page.getByRole('heading', { name: `Welcome back, ${account}`, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fantasy Football News & Updates' })).toHaveCount(0);
+  await expect(rosterCounts).toHaveText(['0', '0', '0']);
+  await expect(personalRankings.getByText('You haven’t ranked any players yet.')).toBeVisible();
+  await shortcuts.getByRole('link', { name: 'Compare', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Compare Players', exact: true })).toBeVisible();
+
+  await page.goto('/players/1');
   await expect(rankPlayer).toBeInViewport();
   await rankPlayer.click();
   const rankField = page.getByLabel('Rank', { exact: true });
@@ -320,13 +337,16 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await expect(postedReview).toContainText('Rank #8');
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Show Your Top 5', exact: true }).click();
-  const personalRankings = page.getByRole('region', { name: 'Your Top 5' });
-  await expect(personalRankings.getByRole('link', { name: 'Patrick Mahomes' })).toBeVisible();
+  await expect(personalRankings.getByText('2 saved rankings', { exact: true })).toBeVisible();
+  await expect(personalRankings.getByRole('link')).toHaveText(['Christian McCaffrey', 'Patrick Mahomes']);
+  await expect(personalRankings.getByRole('listitem').filter({ hasText: 'Patrick Mahomes' })).toContainText('Rank 8');
   await expect(page.getByText(email, { exact: true })).toBeVisible();
 
-  const nav = await openAccountNavigation(page);
-  await nav.getByRole('link', { name: 'My Rankings', exact: true }).click();
+  await personalRankings.getByRole('button', { name: 'Community Top 5', exact: true }).click();
+  await expect(rankedPlayers).toHaveCount(5);
+  await communityRankings.getByRole('button', { name: 'My Rankings', exact: true }).click();
+  await expect(personalRankings.getByText('2 saved rankings', { exact: true })).toBeVisible();
+  await shortcuts.getByRole('link', { name: 'My Rankings', exact: true }).click();
   await expect(rankedPlayer).toBeVisible();
 
   await page.goto('/players');
@@ -373,6 +393,13 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   expect((await page.reload()).status()).toBe(200);
   await expect(starters.getByRole('rowheader')).toHaveText(/Patrick Mahomes/);
   await expect(starters.getByTitle('Roster slot 1')).toHaveText('QB');
+
+  await home.click();
+  await expect(rosterCounts).toHaveText(['2', '1', '1']);
+  const rosterPreview = rosterSummary.getByRole('list', { name: 'Roster preview' });
+  await expect(rosterPreview.getByRole('link')).toHaveText(['Patrick Mahomes', 'Josh Allen']);
+  await shortcuts.getByRole('link', { name: 'My Team', exact: true }).click();
+  await expect(starters.getByRole('rowheader')).toHaveText(/Patrick Mahomes/);
 
   await starters.getByRole('button', { name: 'Bench Patrick Mahomes', exact: true }).click();
   await expect(rosterStatus).toHaveText('Patrick Mahomes moved to Bench.');
@@ -429,6 +456,8 @@ test('a reviewer can browse as a guest, sign in, and save a rank that survives r
   await openAccountNavigation(page);
   await logout.click();
   await expect(logout).toBeHidden();
+  await expect(shortcuts).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Fantasy Football Research Hub' })).toBeVisible();
   await page.goto(boardUrl);
   await expect(page.getByText(account, { exact: true })).toBeVisible();
   await expect(page.getByText(email, { exact: true })).toHaveCount(0);
